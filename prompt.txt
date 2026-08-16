@@ -1,0 +1,886 @@
+# Personal VPS & Deployment Engineering Knowledge Base
+
+## Role
+
+Act as a **Senior DevOps Engineer, Infrastructure Architect, Technical Writer, and Knowledge-Management Engineer**.
+
+I want you to help me create a new Git repository whose purpose is to document and preserve everything I have learned while deploying and maintaining my personal projects on my VPS.
+
+This is **not another application**.
+
+It should become a **living engineering knowledge base / infrastructure playbook** that I can refer to months or years later when I forget how something was configured or when I encounter the same problem again.
+
+---
+
+## 1. Context
+
+I currently have at least two projects that I have developed and deployed to my VPS:
+
+- My Portfolio website
+- Lunch Tracker
+
+Both projects are now deployed and accessible through my VPS.
+
+During these deployments, I encountered many problems, particularly around:
+
+- Nginx
+- Reverse proxy configuration
+- Domain/subdomain routing
+- VPS configuration
+- Application processes
+- Ports
+- SSL/HTTPS
+- DNS
+- Deployment
+- Server configuration
+- Permissions
+- Service management
+- Connecting applications behind Nginx
+
+There were probably many other small problems and solutions along the way.
+
+I want to preserve this knowledge instead of letting it disappear inside old terminal commands, shell history, chat conversations, or my memory.
+
+---
+
+## 2. What I Want You To Build
+
+Create a proper Git repository for this purpose.
+
+Do **not** immediately start writing random Markdown files.
+
+First think about what kind of repository would make the most sense for this use case.
+
+I want you to design the repository as if you were creating an internal engineering knowledge base for a small software team.
+
+The repository should be:
+
+- Easy to navigate
+- Easy to maintain
+- Searchable
+- Chronological where useful
+- Project-oriented where useful
+- Problem/solution-oriented
+- Reusable
+- Practical
+- Technical
+- Human-readable
+
+The repository should document **what I actually did**, not generic DevOps tutorials.
+
+---
+
+## 3. Think Beyond "Documentation"
+
+The repository should answer questions like:
+
+> How did I deploy my Portfolio?
+
+> How does Nginx route traffic to my Portfolio?
+
+> How does Lunch Tracker reach its backend?
+
+> Which ports are exposed?
+
+> Which ports should NOT be publicly exposed?
+
+> Where are the Nginx configurations?
+
+> How is HTTPS configured?
+
+> How did I configure DNS?
+
+> How do I restart a deployed application?
+
+> What happens when Nginx returns 502?
+
+> What did I do when SSL wasn't working?
+
+> What did I do when the reverse proxy wasn't forwarding correctly?
+
+> What did I learn from these problems?
+
+> If I have to rebuild the VPS from scratch, what do I need to do?
+
+> If I deploy another Go application tomorrow, what should I do?
+
+The repository should become the answer to those questions.
+
+---
+
+## 4. Design the Repository Structure Yourself
+
+Before implementing anything, inspect the projects and determine the most useful documentation architecture.
+
+You may consider structures along the lines of:
+
+```text
+vps-knowledge-base/
+├── README.md
+├── infrastructure/
+│   ├── vps.md
+│   ├── networking.md
+│   ├── nginx/
+│   ├── ssl/
+│   ├── dns/
+│   └── services/
+├── deployments/
+│   ├── portfolio.md
+│   ├── lunch-tracker.md
+│   └── deployment-checklist.md
+├── troubleshooting/
+│   ├── nginx/
+│   ├── ssl/
+│   ├── networking/
+│   └── deployment/
+├── guides/
+│   ├── deploy-go-app.md
+│   ├── nginx-reverse-proxy.md
+│   ├── ssl-setup.md
+│   └── new-project-deployment.md
+├── incidents/
+├── decisions/
+└── templates/
+    ├── incident.md
+    ├── deployment.md
+    └── troubleshooting.md
+```
+
+However, this is only an example.
+
+**Do not blindly use this structure.**
+
+Think about what would actually be most useful for my situation.
+
+You are responsible for proposing the best structure.
+
+---
+
+## 5. Separate Facts From General Knowledge
+
+This distinction is extremely important.
+
+The repository should contain two kinds of knowledge.
+
+### A. My Actual Infrastructure
+
+Document things that are specific to my VPS and projects.
+
+For example:
+
+```text
+Portfolio
+    ↓
+Nginx
+    ↓
+localhost:XXXX
+```
+
+These documents should explain what I actually configured.
+
+### B. General Reusable Knowledge
+
+Separately document concepts that I learned and may reuse:
+
+- What Nginx reverse proxy actually does
+- Why 502 Bad Gateway happens
+- How systemd works
+- How HTTPS works
+- How DNS relates to Nginx
+- How ports work
+- How to inspect listening ports
+- How to debug an application behind Nginx
+
+Clearly distinguish **my actual setup** from **general engineering knowledge**.
+
+---
+
+## 6. Create a "From Scratch" Guide
+
+One of the most valuable documents should answer:
+
+> "If I completely destroyed my VPS tomorrow, how would I rebuild everything?"
+
+Create a high-level reconstruction guide:
+
+```text
+Fresh VPS
+    ↓
+SSH setup
+    ↓
+Firewall
+    ↓
+Install required software
+    ↓
+Clone repositories
+    ↓
+Build applications
+    ↓
+Configure services
+    ↓
+Configure Nginx
+    ↓
+Configure DNS
+    ↓
+Configure SSL
+    ↓
+Start applications
+    ↓
+Verify
+```
+
+This should eventually become a practical rebuild checklist.
+
+Do not invent commands that I never used.
+
+Where information is unknown, explicitly mark it:
+
+```text
+TODO: verify actual configuration
+```
+
+---
+
+## 7. Create Project-Specific Deployment Documentation
+
+Each deployed project should have its own document.
+
+For example:
+
+```text
+deployments/
+    portfolio.md
+    lunch-tracker.md
+```
+
+Each should explain:
+
+### Project
+
+What the project is.
+
+### Repository
+
+Where the source code lives.
+
+### Runtime
+
+For example:
+
+- Go
+- Node
+- Docker
+- systemd
+
+Only document what is actually used.
+
+### Deployment Architecture
+
+Explain the request flow:
+
+```text
+User
+ ↓
+DNS
+ ↓
+VPS
+ ↓
+Nginx
+ ↓
+Application
+ ↓
+Database / Redis / etc.
+```
+
+### Ports
+
+Document:
+
+- public ports
+- internal ports
+- application ports
+- Nginx ports
+
+Never document secrets.
+
+### Nginx
+
+Explain:
+
+- server block
+- domain
+- proxy target
+- important directives
+- configuration location
+
+### Process Management
+
+Explain how the application actually runs.
+
+### Deployment Procedure
+
+Document the real process:
+
+```text
+Pull
+ ↓
+Build
+ ↓
+Restart
+ ↓
+Check logs
+ ↓
+Verify
+```
+
+---
+
+## 8. Nginx Should Have Its Own Knowledge Section
+
+Because Nginx caused many problems during my deployments, make it a major part of the knowledge base.
+
+Document:
+
+- Nginx installation
+- configuration structure
+- server blocks
+- reverse proxy
+- upstreams
+- proxy headers
+- HTTP → HTTPS
+- SSL certificates
+- redirects
+- multiple domains
+- multiple applications
+- ports
+- logs
+- reload vs restart
+- configuration testing
+
+Also create troubleshooting documentation.
+
+For example:
+
+```bash
+nginx -t
+```
+
+Explain what it checks.
+
+For:
+
+```text
+502 Bad Gateway
+```
+
+document possible causes such as:
+
+- application isn't running
+- wrong port
+- wrong host
+- application crashed
+- permission problem
+- socket issue
+- firewall/network issue
+
+But clearly distinguish:
+
+**General troubleshooting knowledge**
+
+from:
+
+**The actual problem I encountered and how I solved it.**
+
+---
+
+## 9. Create a Troubleshooting / Incident System
+
+Whenever I encounter a problem, I want to document it consistently.
+
+Create an incident template such as:
+
+```md
+# Incident: Nginx Returned 502
+
+## Date
+
+YYYY-MM-DD
+
+## Project
+
+Portfolio / Lunch Tracker
+
+## Symptoms
+
+What happened?
+
+## Expected Behavior
+
+What should have happened?
+
+## Actual Behavior
+
+What actually happened?
+
+## Investigation
+
+What did I check?
+
+## Root Cause
+
+What was actually wrong?
+
+## Solution
+
+What fixed it?
+
+## Commands
+
+Relevant commands.
+
+## Verification
+
+How did I confirm it was fixed?
+
+## Lesson Learned
+
+What should I remember next time?
+
+## Prevention
+
+How can I avoid this problem in the future?
+```
+
+This should become one of the core workflows of the repository.
+
+---
+
+## 10. Create a "Problem → Solution" Index
+
+I want to quickly find:
+
+> "I remember having this problem before."
+
+Create an index mapping symptoms to solutions.
+
+Example:
+
+```text
+Problem                         Solution
+--------------------------------------------------
+Nginx 502                       → nginx/502-bad-gateway.md
+Nginx config invalid            → nginx/config-validation.md
+SSL not working                 → ssl/certificate-debugging.md
+Wrong application served        → nginx/server-block-routing.md
+Port already in use             → networking/port-debugging.md
+Application unreachable         → networking/connectivity.md
+```
+
+This should become one of the fastest ways to navigate the repository.
+
+---
+
+## 11. Keep a Deployment Decision Log
+
+Document important infrastructure decisions, for example:
+
+> Why did I use Nginx instead of exposing the application directly?
+
+> Why did I use systemd?
+
+> Why is the application listening only on localhost?
+
+> Why are multiple applications behind the same Nginx instance?
+
+Create lightweight Architecture Decision Records:
+
+```text
+decisions/
+    001-nginx-as-reverse-proxy.md
+    002-application-localhost-binding.md
+    003-process-management.md
+```
+
+Only create decisions that are actually supported by evidence.
+
+---
+
+## 12. Create Architecture Diagrams
+
+Where useful, use Mermaid diagrams.
+
+For example:
+
+```mermaid
+flowchart LR
+    User --> DNS
+    DNS --> Nginx
+    Nginx --> Portfolio
+    Nginx --> LunchTracker
+```
+
+Consider diagrams for:
+
+- VPS architecture
+- request flow
+- deployment flow
+- Nginx routing
+- SSL flow
+
+Do not create diagrams just for decoration.
+
+They should make complex infrastructure easier to understand.
+
+---
+
+## 13. Security
+
+The repository must **NEVER** contain:
+
+- passwords
+- API keys
+- private keys
+- SSH private keys
+- database credentials
+- JWT secrets
+- `.env` values
+- tokens
+- certificate private material
+
+Create a `.gitignore`.
+
+If a configuration contains a secret, represent it as:
+
+```text
+<SECRET>
+```
+
+or:
+
+```text
+${ENV_VARIABLE}
+```
+
+Document **where secrets are configured**, not their values.
+
+Before creating files, scan anything you intend to copy into the repository for credentials and sensitive data.
+
+---
+
+## 14. Commands Should Be Practical
+
+When documenting commands, explain what they do.
+
+Do not only write:
+
+```bash
+sudo systemctl restart nginx
+```
+
+Also explain:
+
+> Restarts Nginx after configuration changes.
+
+Useful diagnostics may include:
+
+```bash
+sudo nginx -t
+sudo systemctl status nginx
+sudo journalctl -u nginx
+ss -lntp
+curl
+dig
+```
+
+Only include commands relevant to the actual environment.
+
+---
+
+## 15. Do Not Pretend You Know Things You Don't
+
+This is critical.
+
+You may have access to my project directories, but you may **not** have access to every detail of my VPS.
+
+Do NOT invent:
+
+- IP addresses
+- ports
+- domains
+- service names
+- filesystem paths
+- Nginx configuration
+- firewall rules
+- deployment commands
+- infrastructure decisions
+
+If something cannot be verified, write:
+
+```md
+> TODO: Verify this against the VPS configuration.
+```
+
+or:
+
+```md
+> UNKNOWN: This needs to be confirmed.
+```
+
+Accuracy is more important than completeness.
+
+---
+
+## 16. Repository README
+
+Create a strong root `README.md`.
+
+It should explain:
+
+### What this repository is
+
+A personal VPS/infrastructure engineering knowledge base.
+
+### Why it exists
+
+To preserve deployment knowledge, troubleshooting solutions, architecture decisions, and reusable infrastructure knowledge.
+
+### Projects
+
+Link to:
+
+- Portfolio
+- Lunch Tracker
+
+### Infrastructure
+
+Link to:
+
+- VPS
+- Nginx
+- DNS
+- SSL
+- Networking
+- Services
+
+### Troubleshooting
+
+Link to common problems.
+
+### Guides
+
+Link to reusable deployment guides.
+
+### How to use this repository
+
+Explain:
+
+```text
+Encounter problem
+        ↓
+Investigate
+        ↓
+Solve
+        ↓
+Document
+        ↓
+Add to index
+        ↓
+Never solve the same problem from scratch again
+```
+
+---
+
+## 17. Make It Maintainable
+
+This repository will grow.
+
+Design it so I can eventually add:
+
+```text
+Project 3
+Project 4
+Project 5
+```
+
+without restructuring everything.
+
+Likewise, I should be able to add:
+
+```text
+Nginx problem
+SSL problem
+Docker problem
+Linux problem
+DNS problem
+Database problem
+CI/CD problem
+```
+
+without making the repository messy.
+
+---
+
+## 18. Create Templates
+
+Create reusable templates for:
+
+### Deployment
+
+```text
+templates/deployment.md
+```
+
+### Incident
+
+```text
+templates/incident.md
+```
+
+### Troubleshooting
+
+```text
+templates/troubleshooting.md
+```
+
+### Architecture Decision
+
+```text
+templates/adr.md
+```
+
+The templates should make future documentation easy.
+
+---
+
+## 19. Avoid Documentation Bloat
+
+Do not turn this into a giant textbook.
+
+The goal is:
+
+> **Practical knowledge I can actually use.**
+
+Prefer:
+
+```text
+Problem
+↓
+Context
+↓
+Investigation
+↓
+Root cause
+↓
+Solution
+↓
+Verification
+↓
+Lesson
+```
+
+over pages of generic theory.
+
+---
+
+## 20. Initial Repository Creation
+
+Your first task is to:
+
+1. Inspect the available project directories.
+2. Understand the Portfolio deployment.
+3. Understand the Lunch Tracker deployment.
+4. Identify deployment/infrastructure knowledge that can safely be inferred from the projects.
+5. Determine what cannot be known without VPS access.
+6. Design the repository structure.
+7. Create the repository.
+8. Create the README.
+9. Create initial infrastructure/project documentation.
+10. Create templates.
+11. Create the troubleshooting structure.
+12. Create initial Nginx documentation.
+13. Add useful Mermaid architecture diagrams where appropriate.
+14. Create `.gitignore`.
+15. Review the entire repository for consistency and accidental secrets.
+
+Do not merely create empty placeholder files.
+
+Populate documents with **verified information** from the projects wherever possible.
+
+Mark unknown information clearly.
+
+---
+
+## 21. Think Like My Future Self
+
+This is ultimately a repository for **future me**.
+
+Imagine that six months from now I have forgotten:
+
+> "How the hell did I configure Nginx for Lunch Tracker?"
+
+I should be able to open this repository and figure it out quickly.
+
+Imagine I deploy another Go application.
+
+I should be able to find:
+
+> "How I deployed my previous applications."
+
+Imagine Nginx gives me a 502.
+
+I should be able to search:
+
+> `502`
+
+and immediately find the investigation process and the solution from the previous incident.
+
+That is the standard.
+
+---
+
+## 22. Final Philosophy
+
+Do not treat this as a documentation dump.
+
+Treat it as my **personal infrastructure memory**.
+
+The repository should gradually become:
+
+```text
+                  VPS Knowledge Base
+                         │
+        ┌────────────────┼────────────────┐
+        │                │                │
+     Projects       Infrastructure    Troubleshooting
+        │                │                │
+  Portfolio        Nginx / SSL       Incidents
+  Lunch Tracker    DNS / Linux       Solutions
+  Future Projects  Networking        Lessons
+        │                │                │
+        └────────────────┼────────────────┘
+                         │
+                  Personal Playbook
+```
+
+The long-term goal is:
+
+> **Never solve the same infrastructure problem from scratch twice.**
+
+Build the repository with that principle in mind.
+
+---
+
+# IMPORTANT FINAL INSTRUCTION
+
+Before writing files, **think about the repository architecture** and inspect what is actually available.
+
+Do not assume my VPS configuration from the application source code.
+
+Do not invent details.
+
+Create a repository that is:
+
+**practical, searchable, technically accurate, extensible, and genuinely useful as a long-term engineering knowledge base.**
+
+Act as if you are setting up the documentation system for a small engineering team — except the team is me, and the person who has to maintain it six months from now is also me.
+

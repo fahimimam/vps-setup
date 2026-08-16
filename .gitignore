@@ -1,0 +1,37 @@
+# Secrets and credentials ----------------------------------------------
+*.pem
+*.key
+*.crt
+*.csr
+*.pfx
+secrets/
+.env
+.env.*
+*.env
+credentials/
+*.secret
+*.htpasswd
+
+# Local artefacts -------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Backups (do NOT commit .bak files -- they break Nginx glob includes) ---
+*.bak
+*.backup
+*.old
+*.orig
+sites-enabled-backups/
+
+# Build output ----------------------------------------------------------
+public/
+node_modules/
+
+# Local-only notes ------------------------------------------------------
+TODO.local.md
+NOTES.local.md
