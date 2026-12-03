@@ -16,7 +16,8 @@ order they were decided. The numbering is append-only.
 | 002 | Applications bind to localhost only            | [002-application-localhost-binding.md](002-application-localhost-binding.md) |
 | 003 | Process management via systemd                  | [003-process-management-systemd.md](003-process-management-systemd.md) |
 | 004 | Multi-domain mirror (pro.bd + sytes.net)       | [004-multi-domain-mirror.md](004-multi-domain-mirror.md) |
-| 005 | POST secret gate at the Nginx edge              | [005-post-secret-gate.md](005-post-secret-gate.md) |
+| 005 | POST secret gate at the Nginx edge (superseded by 006) | [005-post-secret-gate.md](005-post-secret-gate.md) |
+| 006 | Lunch Tracker: per-device tokens replace the gate | [006-lunch-tracker-token-auth.md](006-lunch-tracker-token-auth.md) |
 
 ## Adding a new ADR
 

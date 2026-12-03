@@ -2,8 +2,12 @@
 
 ## Status
 
-Accepted. The `/api/lunch/*` POST endpoints are gated by
-`X-Client-Secret` at the Nginx level.
+**Superseded by [ADR 006](006-lunch-tracker-token-auth.md) on 2026-12-03.** The gate
+was removed from nginx; the Lunch Tracker now authenticates per-device
+tokens itself. The secret below no longer protects anything.
+
+(Originally: Accepted. The `/api/lunch/*` POST endpoints were gated by
+`X-Client-Secret` at the Nginx level.)
 
 ## Context
 

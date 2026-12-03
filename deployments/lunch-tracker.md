@@ -1,183 +1,70 @@
 # Deployment — Lunch Tracker (Go service behind Nginx)
 
-A small Go service that tracks daily clock-in / clock-out / leave and
-exposes a JSON state and an HTML widget. Fronted by Nginx at
-`https://fahimimam.sytes.net/api/lunch/*` (and
-`https://fahimimam.pro.bd/api/lunch/*`).
+Optional sync server for the Lunch Tracker Chrome extension. It serves the owner's phone page, the API the extension syncs with, and a public guide page with the extension download. Fronted by the portfolio site's nginx at `https://fahimimam.sytes.net/api/lunch/` (and the same path on `fahimimam.pro.bd`).
+
+Rebuilt and cut over on **2026-12-03** (version `a35822c`). See [ADR 006](../decisions/006-lunch-tracker-token-auth.md).
 
 ## Project
 
-| Field    | Value                                              |
-|----------|----------------------------------------------------|
-| Name     | Lunch Tracker                                      |
-| Repo     | `github.com/fahimimam/lunch-tracker`               |
-| Runtime  | Go (std-lib only, no external deps)                |
-| Bind     | `127.0.0.1:5000` (loopback)                        |
-| Domains  | `fahimimam.sytes.net`, `fahimimam.pro.bd`          |
-| Webroot  | `/var/www/portfolio/` (the static site shares the same domain) |
-| Storage  | `data.json` on disk (atomic tmp + rename writes)   |
-| Unit     | `lunch-tracker.service`                            |
-
-## Runtime
-
-A single static Go binary at `/usr/local/bin/lunch-tracker`. Managed
-by systemd. The widget HTML is embedded into the binary via
-`//go:embed widget.go.tmpl`.
-
-```mermaid
-flowchart LR
-    A[Tampermonkey userscript on pathao.com] -->|HTTPS POST /api/lunch/clockin| B[Nginx :443]
-    C[Browser widget at /api/lunch/widget] -->|HTTPS GET /api/lunch/state| B
-    B -->|location /api/lunch/| D[Go :5000<br/>loopback]
-    D -->|reads/writes| E[data.json]
-```
-
-## Ports
-
-- Public: `:443` only (no other ports are exposed).
-- Internal: `:5000` on `127.0.0.1` — the Go service. Nginx proxies
-  `/api/lunch/*` and `/healthz` to it.
-
-> The Go service must bind to `127.0.0.1:5000`, not `0.0.0.0:5000`.
-> If it binds to `0.0.0.0`, the port is publicly reachable and the
-> shared-secret gate is the only defence.
+| Field    | Value |
+|----------|-------|
+| Repo     | `github.com/fahimimam/lunch-tracker` (deploy kit in `deploy/`) |
+| Runtime  | Go, standard library only |
+| Binary   | `/opt/lunch-tracker/bin/lunch-tracker` |
+| User     | `lunch-tracker` (system, no login) |
+| Data     | `/var/lib/lunch-tracker/` → `data.json` (current workweek), `auth.json` (device token hashes, 0600) |
+| Settings | `/etc/lunch-tracker/env` (optional overrides) + drop-in `/etc/systemd/system/lunch-tracker.service.d/override.conf` (`LUNCH_TZ=Asia/Dhaka`, `LUNCH_ADDR=127.0.0.1:5000`) |
+| Unit     | `/etc/systemd/system/lunch-tracker.service` (from `deploy/lunch-tracker.service`: strict sandbox, `MemoryMax=64M`) |
+| Bind     | `127.0.0.1:5000` |
+| Helper   | `sudo lunch-tracker-ctl pair \| devices \| revoke <id>`: runs the CLI as the service user |
 
 ## Nginx
 
-The 443 server blocks for both domains include the shared
-`lunch_tracker_proxy.conf` snippet:
+Site `portfolio` includes `/etc/nginx/snippets/lunch_tracker_proxy.conf`. That snippet has `location ^~ /api/lunch/ { proxy_pass http://127.0.0.1:5000; ... }`. The `^~` is required: `hugo_routes.conf` has a `location ~* \.(css|js|png|...)$` regex that otherwise wins and 404s the app's assets (fixed 2026-12-03; backup `lunch_tracker_proxy.conf.bak.2026-12-03-before-caret`) and `location = /healthz`. It's a plain proxy: **no secret gate since 2026-12-03** (auth is per-device tokens in the app).
 
-```nginx
-location /api/lunch/ {
-    if ($lunch_block_reason) {
-        return 403 $lunch_block_reason;
-    }
-    proxy_pass http://127.0.0.1:5000;
-    proxy_http_version 1.1;
-    proxy_set_header   Host              $host;
-    proxy_set_header   X-Real-IP         $remote_addr;
-    proxy_set_header   X-Forwarded-For   $proxy_add_x_forwarded_for;
-    proxy_set_header   X-Forwarded-Proto $scheme;
-    proxy_read_timeout 15s;
-}
-location = /healthz {
-    proxy_pass http://127.0.0.1:5000;
-    access_log off;
-}
-```
+Public surface under `/api/lunch/`:
+- `/` the guide page;
+- `/widget` the phone page;
+- `/download/*.zip` the extension;
+- `/v1/pair` (public, one-time codes);
+- `/v1/*` (bearer token);
+- `/healthz`.
 
-The `$lunch_block_reason` variable is set by the `map` block in
-`/etc/nginx/nginx.conf` (http context).
+## Deploy
 
-See [the snippet docs](../infrastructure/nginx/snippets/lunch_tracker_proxy.conf.md)
-for the full file.
-
-## Process management
-
-`/etc/systemd/system/lunch-tracker.service` (custom unit):
-
-- `ExecStart=/usr/local/bin/lunch-tracker`
-- env: `LUNCH_ADDR` (defaults to `127.0.0.1:5000`)
-- restart on failure (TODO: capture exact policy)
-- logs via `journalctl -u lunch-tracker.service`
-
-## Deployment procedure
-
-The repo ships a `deploy.sh`:
+From the laptop, in the repo, with committed code only:
 
 ```bash
-./deploy.sh
+LUNCH_HOST=vps-claude deploy/deploy.sh
 ```
 
-What it does:
-
-1. `GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -trimpath -o lunch-tracker.linux .`
-2. `scp` the binary to `/tmp/lunch-tracker.linux.new` on the VPS.
-3. SSH in and run a non-interactive block that:
-   - `sudo install -m 0755 /tmp/lunch-tracker.linux.new /usr/local/bin/lunch-tracker`
-   - `sudo systemctl restart lunch-tracker.service`
-   - `sudo systemctl status lunch-tracker.service --no-pager | head -n 5`
-   - `rm -f /tmp/lunch-tracker.linux.new`
-4. `curl -fsS https://fahimimam.sytes.net/healthz` → asserts
-   `.ok == true`.
-
-> ⚠️ **Active issue.** The latest `deploy.sh` run failed with
-> `sudo: a terminal is required to read the password`. See
-> [Incident: deploy.sh password prompt](../incidents/2026-08-16-deploy-sh-sudo-prompt.md).
-> The fix is the `/etc/sudoers.d/lunch-tracker-deploy` rule installed
-> by `vps-setup.sh`.
-
-### The non-interactive deploy setup
-
-A one-time script on the VPS (`vps-setup.sh`) installs
-`/etc/sudoers.d/lunch-tracker-deploy` with NOPASSWD only for the exact
-commands `deploy.sh` runs:
-
-```text
-fahimimam ALL=(root) NOPASSWD: \
-    /usr/bin/install -m 0755 /tmp/lunch-tracker.linux.new /usr/local/bin/lunch-tracker, \
-    /bin/systemctl restart lunch-tracker.service, \
-    /bin/systemctl status lunch-tracker.service, \
-    /bin/rm -f /tmp/lunch-tracker.linux.new
-```
-
-`visudo -c -f <rule>` validates the syntax before the script exits.
-Everything else still requires a password — least-privilege.
-
-See [the non-interactive deploy guide](../guides/non-interactive-deploy.md).
+This runs vet and the tests, cross-compiles linux/amd64, rsyncs to `/opt/lunch-tracker/bin/lunch-tracker.new`, swaps it in, restarts, and polls `/healthz`. If the working tree is dirty, deploy from a clean `git worktree` of the commit.
 
 ## Verification
 
 ```bash
-# 1. The Go service is up locally on the VPS.
-ssh fahimimam@103.42.5.178 'curl -fsS http://127.0.0.1:5000/healthz | jq .'
-
-# 2. Nginx can reach it through HTTPS.
-curl -fsS https://fahimimam.sytes.net/healthz | jq .
-
-# 3. State endpoint.
-curl -fsS https://fahimimam.sytes.net/api/lunch/state | jq .
-
-# 4. Widget HTML.
-curl -sI https://fahimimam.sytes.net/api/lunch/widget | head -n 1
-
-# 5. CORS preflight.
-curl -s -X OPTIONS https://fahimimam.sytes.net/api/lunch/state \
-  -H 'Origin: https://www.google.com' \
-  -H 'Access-Control-Request-Method: GET' -I | grep -i access-control
-
-# 6. POST gate (expect 403 without secret, 200 with secret).
-curl -fsS -X POST https://fahimimam.sytes.net/api/lunch/clockin \
-  -H 'Content-Type: application/json' \
-  -d '{}'  # → 403
-curl -fsS -X POST https://fahimimam.sytes.net/api/lunch/clockin \
-  -H 'Content-Type: application/json' \
-  -H 'X-Client-Secret: <SECRET>' \
-  -d '{"date":"2026-08-16","clockIn":"9:00:00 AM"}'  # → 200
+curl -s https://fahimimam.sytes.net/healthz                                                    # version
+curl -s -o /dev/null -w '%{http_code}\n' https://fahimimam.sytes.net/api/lunch/v1/state         # 401
+curl -s -o /dev/null -w '%{http_code}\n' https://fahimimam.sytes.net/api/lunch/                 # 200 guide
+ssh vps-claude 'sudo lunch-tracker-ctl devices'
 ```
 
 ## Rollback
 
-```bash
-# SSH in and stop the service.
-ssh fahimimam@103.42.5.178
-sudo systemctl stop lunch-tracker.service
+- **Bad release:** redeploy the previous commit with `deploy.sh`.
+- **Back to the pre-2026-12-03 install:** the old binary `/usr/local/bin/lunch-tracker` and old data `/var/lib/lunch` are still on disk (until cleanup).
+  1. Restore `/etc/systemd/system/lunch-tracker.service.bak.2026-12-03`.
+  2. Run `daemon-reload` and `restart`.
+  3. Restore `nginx.conf.bak.2026-12-03` and `snippets/lunch_tracker_proxy.conf.bak.2026-12-03`.
+  4. Run `nginx -t` and reload.
 
-# Revert to a known-good binary (assuming the previous one is in /var/backups or
-# still on disk — TODO: confirm a backup rotation exists).
-sudo install -m 0755 /var/backups/lunch-tracker /usr/local/bin/lunch-tracker
-sudo systemctl start lunch-tracker.service
-curl -fsS https://fahimimam.sytes.net/healthz
-```
+## Pending cleanup (after a few good days)
 
-> TODO: confirm whether the previous binary is auto-saved before
-> install. Today `deploy.sh` does `install` (overwrite), not
-> `install … -b`.
+- `sudo rm /usr/local/bin/lunch-tracker`
+- Archive `/var/lib/lunch` (holds `data.json` and `data.json.bak.2026-12-03`), then remove it.
+- `sudo userdel lunch`
 
 ## See also
 
-- [`deployments/portfolio.md`](portfolio.md) — sibling project.
-- [Decision 002 — localhost binding](../decisions/002-application-localhost-binding.md)
-- [Decision 003 — systemd](../decisions/003-process-management-systemd.md)
-- [Decision 005 — POST secret gate](../decisions/005-post-secret-gate.md)
-- [Active deploy issue](../incidents/2026-08-16-deploy-sh-sudo-prompt.md)
+- [ADR 006](../decisions/006-lunch-tracker-token-auth.md) (supersedes [ADR 005](../decisions/005-post-secret-gate.md))
+- Repo docs: `docs/SELF_HOSTING.md`
